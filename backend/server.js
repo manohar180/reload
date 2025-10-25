@@ -1,70 +1,55 @@
-// backend/server.js
-import express from 'express';
-import dotenv from 'dotenv';
-import cors from 'cors';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 
-import connectDB from './config/db.js';
-import userRoutes from './routes/userRoutes.js';
-import businessRoutes from './routes/businessRoutes.js';
-import commentRoutes from './routes/commentRoutes.js';
-import ratingRoutes from './routes/ratingRoutes.js';
+import connectDB from "./config/db.js";
+import userRoutes from "./routes/userRoutes.js";
+import businessRoutes from "./routes/businessRoutes.js";
+import commentRoutes from "./routes/commentRoutes.js";
+import ratingRoutes from "./routes/ratingRoutes.js";
 
+// ================== CONFIG ==================
 dotenv.config();
 connectDB();
 
 const app = express();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// --- CORS configuration ---
+// ================== MIDDLEWARE ==================
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: process.env.FRONTEND_URL || "http://localhost:3000",
   credentials: true,
   optionsSuccessStatus: 200,
 };
 app.use(cors(corsOptions));
 app.use(express.json());
 
-// --- Health check endpoint ---
-app.get('/health', (req, res) => {
+// ================== ROUTES ==================
+app.get("/health", (req, res) => {
   res.json({
-    status: 'OK',
+    status: "OK",
     timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development',
+    environment: process.env.NODE_ENV || "development",
   });
 });
 
-// --- API routes ---
-app.use('/api/users', userRoutes);
-app.use('/api/businesses', businessRoutes);
-app.use('/api/businesses/:id/comments', commentRoutes);
-app.use('/api/businesses/:id/ratings', ratingRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/businesses", businessRoutes);
+app.use("/api/businesses/:id/comments", commentRoutes);
+app.use("/api/businesses/:id/ratings", ratingRoutes);
 
-// --- Serve frontend static files and SPA fallback ---
-
-// Resolve paths for ES Modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// ⚙️ Using Vite → build output folder = frontend/dist
-const frontendPath = path.join(__dirname, '../frontend/dist');
-
-// Serve static files
+// ================== FRONTEND DEPLOY ==================
+const frontendPath = path.join(__dirname, "../frontend/dist");
 app.use(express.static(frontendPath));
 
-// Catch-all for client-side routes (Express v5 compatible)
-// This regex means: any route that starts with '/' but NOT with '/api'
+// ✅ Fix for Express v5: use a RegExp to match all non-API routes
 app.get(/^\/(?!api).*/, (req, res) => {
-  res.sendFile(path.join(frontendPath, 'index.html'), (err) => {
-    if (err) {
-      console.error('Error sending index.html:', err);
-      res
-        .status(500)
-        .send('Frontend build not found. Please run `npm run build` inside the frontend folder.');
-    }
-  });
+  res.sendFile(path.join(frontendPath, "index.html"));
 });
 
-// --- Start the server ---
+// ================== START SERVER ==================
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
